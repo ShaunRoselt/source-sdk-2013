@@ -232,7 +232,18 @@ void CTFGameMovement::PlayerMove()
 
 			if ( bPlaySplash )
 			{
-				m_pTFPlayer->EmitSound( "Physics.WaterSplash" );
+				const char *pszSplashSound = "Physics.WaterSplash";
+				CPASAttenuationFilter filter( m_pTFPlayer, pszSplashSound );
+#ifdef CLIENT_DLL
+				filter.UsePredictionRules();
+#else
+				// Movement can still be predicted when weapon prediction is disabled.
+				if ( m_pTFPlayer->m_bRequestPredict )
+				{
+					filter.RemoveRecipient( m_pTFPlayer );
+				}
+#endif
+				m_pTFPlayer->EmitSound( filter, m_pTFPlayer->entindex(), pszSplashSound );
 			}
 		} 
 	}
