@@ -199,6 +199,7 @@ void CTFGameMovement::PlayerMove()
 	// call base class to do movement
 	BaseClass::PlayerMove();
 
+#ifdef GAME_DLL
 	// handle player's interaction with water
 	int nNewWaterLevel = m_pTFPlayer->GetWaterLevel();
 	if ( m_nOldWaterLevel != nNewWaterLevel )
@@ -232,21 +233,11 @@ void CTFGameMovement::PlayerMove()
 
 			if ( bPlaySplash )
 			{
-				const char *pszSplashSound = "Physics.WaterSplash";
-				CPASAttenuationFilter filter( m_pTFPlayer, pszSplashSound );
-#ifdef CLIENT_DLL
-				filter.UsePredictionRules();
-#else
-				// Movement can still be predicted when weapon prediction is disabled.
-				if ( m_pTFPlayer->m_bRequestPredict )
-				{
-					filter.RemoveRecipient( m_pTFPlayer );
-				}
-#endif
-				m_pTFPlayer->EmitSound( filter, m_pTFPlayer->entindex(), pszSplashSound );
+				m_pTFPlayer->EmitSound( "Physics.WaterSplash" );
 			}
 		} 
 	}
+#endif
 
 	// Remove our shield charge if we slow down a bunch.
 	float flSpeed = VectorLength( mv->m_vecVelocity );
