@@ -1934,6 +1934,12 @@ CTeamControlPoint *CTFBot::SelectPointToCapture( CUtlVector< CTeamControlPoint *
 	// if no points are in combat, pick a random point
 	if ( areAllPointsCombatFree )
 	{
+		// The random choice below can change as an Engineer crosses nav areas.
+		if ( IsPlayerClass( TF_CLASS_ENGINEER ) && captureVector->HasElement( m_myControlPoint.Get() ) )
+		{
+			return m_myControlPoint;
+		}
+
 		const float decisionPeriod = 60.0f;
 		int which = captureVector->Count() * TransientlyConsistentRandomValue( decisionPeriod );
 		which = clamp( which, 0, captureVector->Count()-1 );
@@ -1954,6 +1960,12 @@ CTeamControlPoint *CTFBot::SelectPointToDefend( CUtlVector< CTeamControlPoint * 
 		if ( HasAttribute( CTFBot::PRIORITIZE_DEFENSE ) )
 		{
 			return SelectClosestControlPointByTravelDistance( defendVector );
+		}
+
+		// Picking a different point can make an Engineer detonate a useful Sentry.
+		if ( defendVector->Count() > 1 && IsPlayerClass( TF_CLASS_ENGINEER ) && defendVector->HasElement( m_myControlPoint.Get() ) )
+		{
+			return m_myControlPoint;
 		}
 
 		return defendVector->Element( RandomInt( 0, defendVector->Count()-1 ) );
