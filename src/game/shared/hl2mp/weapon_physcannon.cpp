@@ -948,6 +948,7 @@ CWeaponPhysCannon::CWeaponPhysCannon( void )
 #ifdef CLIENT_DLL
 	m_nOldEffectState		= EFFECT_NONE;
 	m_bOldOpen				= false;
+	m_flPendingGlassPunt	= 0.0f;
 #endif
 }
 
@@ -996,6 +997,34 @@ void CWeaponPhysCannon::UpdateOnRemove(void)
 }
 
 #ifdef CLIENT_DLL
+extern ConVar cl_predictweapons;
+
+void CWeaponPhysCannon::PostDataUpdate( DataUpdateType_t type )
+{
+	BaseClass::PostDataUpdate( type );
+
+	// Check the server's attack time before prediction runs again.
+	if ( m_flPendingGlassPunt <= 0.0f || m_flNextPrimaryAttack <= m_flPendingGlassPunt )
+		return;
+
+	m_flPendingGlassPunt = 0.0f;
+	C_BasePlayer *pPlayer = C_BasePlayer::GetLocalPlayer();
+	if ( !pPlayer || GetOwner() != pPlayer )
+		return;
+
+	// Use the viewmodel even in third person. A punt uses its secondary
+	// attack animation and DryFire uses its primary attack animation.
+	CBaseViewModel *pViewModel = pPlayer->GetViewModel();
+	if ( !pViewModel || pViewModel->GetOwningWeapon() != this )
+		return;
+
+	const Activity activity = pViewModel->GetSequenceActivity( pViewModel->GetSequence() );
+	if ( activity == ACT_VM_SECONDARYATTACK )
+		WeaponSound( SINGLE );
+	else if ( activity == ACT_VM_PRIMARYATTACK )
+		WeaponSound( EMPTY );
+}
+
 void CWeaponPhysCannon::OnDataChanged( DataUpdateType_t type )
 {
 	BaseClass::OnDataChanged( type );
@@ -1503,6 +1532,19 @@ void CWeaponPhysCannon::PrimaryAttack( void )
 	if ( !bValid )
 	{
 		UTIL_TraceLine( start, end, MASK_SHOT|CONTENTS_GRATE, &filter, &tr );
+
+#ifdef CLIENT_DLL
+		// The client doesn't know whether breakable glass takes damage.
+		// Wait for the server's attack animation before playing either sound.
+		if ( ( pEntity && pEntity->GetCollisionGroup() == COLLISION_GROUP_BREAKABLE_GLASS ) ||
+			 ( tr.m_pEnt && tr.m_pEnt->GetCollisionGroup() == COLLISION_GROUP_BREAKABLE_GLASS ) )
+		{
+			if ( cl_predictweapons.GetBool() && te->CanPredict() )
+				m_flPendingGlassPunt = gpGlobals->curtime;
+			return;
+		}
+#endif
+
 		if ( tr.fraction == 1 || !tr.m_pEnt || tr.m_pEnt->IsEFlagSet( EFL_NO_PHYSCANNON_INTERACTION ) )
 		{
 			// Play dry-fire sequence

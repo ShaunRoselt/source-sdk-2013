@@ -399,6 +399,7 @@ protected:
 	virtual int		DrawModel( int flags );
 	virtual void	ViewModelDrawn( C_BaseViewModel *pBaseViewModel );
 	virtual bool	IsTransparent( void );
+	virtual void	PostDataUpdate( DataUpdateType_t type );
 	virtual void	OnDataChanged( DataUpdateType_t type );
 	virtual void	ClientThink( void );
 	
@@ -416,6 +417,7 @@ protected:
 	CPhysCannonEffect		m_Parameters[NUM_PHYSCANNON_PARAMETERS];	// Interpolated parameters for the effects
 	CPhysCannonEffectBeam	m_Beams[NUM_PHYSCANNON_BEAMS];				// Beams
 
+	float			m_flPendingGlassPunt;
 	int				m_nOldEffectState;	// Used for parity checks
 	bool			m_bOldOpen;			// Used for parity checks
 
