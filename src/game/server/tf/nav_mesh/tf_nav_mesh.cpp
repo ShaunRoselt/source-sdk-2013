@@ -454,6 +454,7 @@ CTFNavMesh::CTFNavMesh( void )
 
 	m_priorBotCount = 0;
 
+	m_recomputeReason = RESET;
 	m_recomputeInternalDataTimer.Invalidate();
 }
 
@@ -482,8 +483,13 @@ void CTFNavMesh::Update( void )
 	{
 		if ( m_priorBotCount == 0 )
 		{
-			// the first bot was just added
-			ScheduleRecomputationOfInternalData( RESET );
+			// When the first bot joins after a Payload checkpoint, keep the gate
+			// changes from that capture instead of routing through closed doors.
+			if ( m_recomputeReason == POINT_CAPTURED &&
+				 TFGameRules()->GetGameType() == TF_GAMETYPE_ESCORT && !TFGameRules()->HasMultipleTrains() )
+				ScheduleRecomputationOfInternalData( POINT_CAPTURED, m_recomputeReasonWhichPoint );
+			else
+				ScheduleRecomputationOfInternalData( RESET );
 		}
 
 		// we use a timer here to give the map logic a few moments to settle out before inspecting it
