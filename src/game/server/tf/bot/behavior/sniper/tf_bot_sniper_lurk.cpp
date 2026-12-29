@@ -39,6 +39,7 @@ ActionResult< CTFBot >	CTFBotSniperLurk::OnStart( CTFBot *me, Action< CTFBot > *
 	m_boredTimer.Start( RandomFloat( 0.9f, 1.1f ) * tf_bot_sniper_patience_duration.GetFloat() );
 
 	m_homePosition = me->GetAbsOrigin();
+	m_homeCartPosition.Invalidate();
 	m_isHomePositionValid = false;
 	m_isAtHome = false;
 	m_failCount = 0;
@@ -89,9 +90,12 @@ ActionResult< CTFBot >	CTFBotSniperLurk::Update( CTFBot *me, float interval )
 		// continuously search for good sniping spots
 		me->AccumulateSniperSpots();
 
-		if ( !m_isHomePositionValid )
+		// If the cart moved while we were on our way, use the refreshed spots.
+		// Once we're in position, let the usual patience timer run.
+		if ( !m_isHomePositionValid ||
+			 ( !m_isAtHome && m_homeCartPosition.IsValid() && me->HasSniperSpots() &&
+			   m_homeCartPosition != me->GetSniperSpotGoalPosition() ) )
 		{
-			// just found our first sniper spot - update our home position
 			FindNewHome( me );
 		}
 	}
@@ -446,6 +450,8 @@ bool CTFBotSniperLurk::FindNewHome( CTFBot *me )
 	else
 #endif // TF_RAID_MODE
 	{
+		m_homeCartPosition.Invalidate();
+
 		// if any sniper spot hints exist, pick one of them
 		if ( FindHint( me ) )
 		{
@@ -456,6 +462,11 @@ bool CTFBotSniperLurk::FindNewHome( CTFBot *me )
 		const CUtlVector< CTFBot::SniperSpotInfo > *sniperSpotVector = me->GetSniperSpots();
 		if ( sniperSpotVector->Count() > 0 )
 		{
+			if ( TFGameRules()->GetGameType() == TF_GAMETYPE_ESCORT )
+			{
+				m_homeCartPosition = me->GetSniperSpotGoalPosition();
+			}
+
 			m_homePosition = sniperSpotVector->Element( RandomInt( 0, sniperSpotVector->Count()-1 ) ).m_vantageSpot;
 			m_isHomePositionValid = true;
 			return true;

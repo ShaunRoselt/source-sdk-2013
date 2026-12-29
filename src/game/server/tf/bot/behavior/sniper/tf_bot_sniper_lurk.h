@@ -37,6 +37,7 @@ private:
 	int m_failCount;
 
 	Vector m_homePosition;			// where we want to snipe from
+	Vector m_homeCartPosition;	// cart position used to generate our automatic spot
 	bool m_isHomePositionValid;
 	bool m_isAtHome;
 	bool FindNewHome( CTFBot *me );

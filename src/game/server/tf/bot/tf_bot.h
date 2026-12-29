@@ -130,6 +130,7 @@ public:
 
 	void AccumulateSniperSpots( void );									// find good sniping spots and store them
 	const CUtlVector< SniperSpotInfo > *GetSniperSpots( void ) const;	// return vector of good sniping positions
+	const Vector &GetSniperSpotGoalPosition( void ) const { return m_lastSnipingGoalEntityPosition; }
 	bool HasSniperSpots( void ) const;
 	void ClearSniperSpots( void );
 

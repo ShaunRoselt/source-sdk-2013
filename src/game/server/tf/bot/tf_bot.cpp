@@ -2297,8 +2297,9 @@ void CTFBot::SetupSniperSpotAccumulation( void )
 	VPROF_BUDGET( "CTFBot::SetupSniperSpotAccumulation", "NextBot" );
 
 	CBaseEntity *goalEntity = NULL;
+	const bool isPayload = ( TFGameRules()->GetGameType() == TF_GAMETYPE_ESCORT );
 
-	if ( TFGameRules()->GetGameType() == TF_GAMETYPE_ESCORT )
+	if ( isPayload )
 	{
 		// try to find a payload cart to guard
 		CTeamTrainWatcher *trainWatcher = TFGameRules()->GetPayloadToPush( GetTeamNumber() );
@@ -2344,7 +2345,7 @@ void CTFBot::SetupSniperSpotAccumulation( void )
 	bool isDefendingPoint = false;
 	CTFNavArea *goalEntityArea = NULL;
 
-	if ( TFGameRules()->GetGameType() == TF_GAMETYPE_ESCORT )
+	if ( isPayload )
 	{
 		// the cart is owned by the invaders
 		isDefendingPoint = ( goalEntity->GetTeamNumber() != myTeam );
@@ -2372,6 +2373,16 @@ void CTFBot::SetupSniperSpotAccumulation( void )
 		return;
 	}
 
+	// Keep long sightlines, but aim near the cart. Forward spawns can give
+	// distant areas similar incursion distances.
+	if ( isPayload )
+	{
+		CUtlVector< CNavArea * > nearbyAreas;
+		const float maxTravelFromCart = 1250.0f;
+		CollectSurroundingAreas( &nearbyAreas, goalEntityArea, maxTravelFromCart,
+			GetLocomotionInterface()->GetStepHeight(), GetLocomotionInterface()->GetDeathDropHeight() );
+	}
+
 	for( int i=0; i<TheNavAreas.Count(); ++i )
 	{
 		CTFNavArea *area = (CTFNavArea *)TheNavAreas[i];
@@ -2381,7 +2392,8 @@ void CTFBot::SetupSniperSpotAccumulation( void )
 			continue;
 		}
 
-		if ( area->GetIncursionDistance( enemyTeam ) <= goalEntityArea->GetIncursionDistance( enemyTeam ) )
+		if ( ( !isPayload || area->IsMarked() ) &&
+			 area->GetIncursionDistance( enemyTeam ) <= goalEntityArea->GetIncursionDistance( enemyTeam ) )
 		{
 			m_sniperTheaterAreaVector.AddToTail( area );
 		}
@@ -2461,6 +2473,17 @@ void CTFBot::AccumulateSniperSpots( void )
 		if ( IsLineOfFireClear( info.m_vantageSpot + eyeOffset, info.m_theaterSpot + eyeOffset ) )
 		{
 			// valid spot
+
+			if ( TFGameRules()->GetGameType() == TF_GAMETYPE_ESCORT )
+			{
+				// A clear shot doesn't guarantee room to stand here. Allow for uneven ground.
+				const Vector mins = VEC_HULL_MIN + Vector( 0, 0, GetLocomotionInterface()->GetStepHeight() );
+				trace_t tr;
+				UTIL_TraceHull( info.m_vantageSpot, info.m_vantageSpot, mins, VEC_HULL_MAX,
+					MASK_PLAYERSOLID_BRUSHONLY, this, COLLISION_GROUP_PLAYER_MOVEMENT, &tr );
+				if ( tr.startsolid )
+					continue;
+			}
 
 			// maximize the time it takes the enemy to get to us
 			info.m_advantage = info.m_vantageArea->GetIncursionDistance( GetEnemyTeam( GetTeamNumber() ) ) - info.m_theaterArea->GetIncursionDistance( GetEnemyTeam( GetTeamNumber() ) );
