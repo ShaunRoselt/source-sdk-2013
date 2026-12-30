@@ -1833,7 +1833,7 @@ void CTFPlayer::RegenThink( void )
 	CALL_ATTRIB_HOOK_FLOAT( flRegenAmount, add_health_regen );
 	if ( flRegenAmount )
 	{
-		float flTimeSinceDamage = gpGlobals->curtime - GetLastDamageReceivedTime();
+		float flTimeSinceDamage = gpGlobals->curtime - m_flLastDamageTimeForItemRegen;
 		float flScale = 1.0f;
 		// Ignore Scale for MvM, always give full regen
 		if ( TFGameRules() && TFGameRules()->IsMannVsMachineMode() )
@@ -3720,6 +3720,7 @@ void CTFPlayer::Spawn()
 	m_AchievementData.ClearHistories();
 
 	m_flLastDamageTime = 0.f;
+	m_flLastDamageTimeForItemRegen = 0.f;
 	m_flMvMLastDamageTime = 0.f;
 	m_flLastDamageDoneTime = 0.f;
 	m_iMaxSentryKills = 0;
@@ -10638,6 +10639,13 @@ int CTFPlayer::OnTakeDamage_Alive( const CTakeDamageInfo &info )
 				pTFAttacker->AccumulateSentryGunDamageDealt( iOldHealth - flooredHealth );
 			}
 		}
+	}
+
+	// A harmless blast jump shouldn't reset item regeneration. Keep the
+	// original damage timer for healing from Medics and other sources.
+	if ( !outParams.bSelfBlastDmg || realDamage != 0.0f )
+	{
+		m_flLastDamageTimeForItemRegen = gpGlobals->curtime;
 	}
 
 	m_flLastDamageTime = gpGlobals->curtime; // not networked

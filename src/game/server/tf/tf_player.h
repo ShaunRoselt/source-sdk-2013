@@ -1128,6 +1128,7 @@ private:
 	float				m_flAccumulatedHealthRegen;	// Regeneration can be in small amounts, so we accumulate it and apply when it's > 1
 	float				m_flNextAmmoRegenAt;
 	float				m_flLastHealthRegenAt;
+	float				m_flLastDamageTimeForItemRegen;
 	float				m_flAccumulatedRuneHealthRegen;
 	float				m_flNextRuneAmmoRegenAt;
 	float				m_flLastRuneHealthRegenAt;
