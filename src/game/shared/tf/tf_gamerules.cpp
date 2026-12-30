@@ -7464,6 +7464,11 @@ float CTFGameRules::ApplyOnDamageAliveModifyRules( const CTakeDamageInfo &info, 
 			{
 				float flBeforeDamage = flRealDamage;
 				CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pVictim->GetActiveTFWeapon(), flRealDamage, dmg_from_ranged );
+				if ( flRealDamage < flBeforeDamage )
+				{
+					outParams.bPlayDamageReductionSound = true;
+				}
+
 				PotentiallyDamageMitigatedEvent( pVictim, pVictim, pVictim->GetActiveTFWeapon(), flBeforeDamage, flRealDamage );
 			}
 		}
