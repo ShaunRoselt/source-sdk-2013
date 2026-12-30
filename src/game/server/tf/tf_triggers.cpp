@@ -483,12 +483,13 @@ void CTriggerAddTFPlayerCondition::StartTouch( CBaseEntity *pOther )
 
 void CTriggerAddTFPlayerCondition::EndTouch( CBaseEntity *pOther )
 {
+	// Disable sets m_bDisabled before ending the active touches.
+	if ( m_bDisabled && !IsTouching( pOther ) )
+		return;
+
 	BaseClass::EndTouch( pOther );
 
 	if ( m_flDuration != PERMANENT_CONDITION )
-		return;
-
-	if ( m_bDisabled )
 		return;
 
 	if ( !PassesTriggerFilters(pOther) )
