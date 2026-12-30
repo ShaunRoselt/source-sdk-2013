@@ -286,6 +286,7 @@ extern ConVar tf_allow_taunt_switch;
 extern ConVar weapon_medigun_chargerelease_rate;
 extern ConVar tf_scout_energydrink_consume_rate;
 extern ConVar tf_mm_trusted;
+extern ConVar tf_max_health_boost;
 extern ConVar mp_spectators_restricted;
 extern ConVar mp_teams_unbalance_limit;
 extern ConVar tf_tournament_classchange_allowed;
@@ -14412,7 +14413,10 @@ int CTFPlayer::GetMaxHealthForBuffing()
 				if ( nHealthRestore > 0 )
 				{
 					m_dMaxHealthDrainHealthAccumulator -= nHealthRestore;
-					int nHealthMaxOverheal = nOriginalMaxHealth * m_Shared.GetMaxOverhealMultiplier();
+					// An overhealed player can have no healer when the gloves are holstered.
+					const float flMaxOverheal = ( flHealthPerc > 1.0f && m_Shared.GetNumHealers() == 0 )
+						? tf_max_health_boost.GetFloat() : m_Shared.GetMaxOverhealMultiplier();
+					int nHealthMaxOverheal = nOriginalMaxHealth * flMaxOverheal;
 					int nHealthMaxAttribute = nOriginalMaxHealth;
 					CALL_ATTRIB_HOOK_INT( nHealthMaxAttribute, add_maxhealth_nonbuffed );
 					int nHealthMax = Max( nHealthMaxOverheal, nHealthMaxAttribute );
