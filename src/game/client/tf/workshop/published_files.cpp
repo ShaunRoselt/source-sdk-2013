@@ -422,8 +422,19 @@ public:
 		AssertMsg( pExt && V_strcmp( pExt, "zip" ) == 0, "Unrecognized file type, defaulting to microtransaction\n" );
 		return k_EWorkshopFileTypeMicrotransaction;
 	}
-	virtual const char *GetPreviewFileTypes( void )	{ return "*.tga,*.jpg,*.png"; }
-	virtual const char *GetPreviewFileTypeDescriptions( void ) { return "#TF_SteamWorkshop_Images"; }
+	virtual const char *GetPreviewFileTypes( void )	{ return "*.tga,*.jpg,*.jpeg,*.png"; }
+	virtual const char *GetPreviewFileTypeDescriptions( void )
+	{
+		// The translated label includes its own list of extensions.
+		const char *pszImages = g_pVGuiLocalize->FindAsUTF8( "#TF_SteamWorkshop_Images" );
+		if ( !pszImages || V_stristr( pszImages, "jpeg" ) )
+			return "#TF_SteamWorkshop_Images";
+
+		m_sPreviewFileDescription = pszImages;
+		m_sPreviewFileDescription.Replace( "*.jpg", "*.jpg,*.jpeg" );
+		m_sPreviewFileDescription.Replace( "JPG,", "JPG, JPEG," );
+		return m_sPreviewFileDescription.Get();
+	}
 	virtual const char *GetFileTypes( eFilterType_t eType = IMPORT_FILTER_NONE ) OVERRIDE
 	{
 		if ( eType == IMPORT_FILTER_MAP )
@@ -809,6 +820,7 @@ private:
 
 	CRC32_t m_fileCRC;
 	CUtlString m_sFilePath;
+	CUtlStringBuilder m_sPreviewFileDescription;
 	bool m_bImported;
 };
 
