@@ -7,6 +7,7 @@
 #include "cbase.h"
 #include "weapon_hl2mpbasehlmpcombatweapon.h"
 #include "hl2mp_player.h"
+#include "EntityFlame.h"
 #include "globalstate.h"
 #include "game.h"
 #include "gamerules.h"
@@ -1309,6 +1310,14 @@ void CHL2MP_Player::Event_Killed( const CTakeDamageInfo &info )
 	CreateRagdollEntity();
 
 	DetonateTripmines();
+
+	// The player entity can follow another player as an observer.
+	if ( CEntityFlame *pFlame = dynamic_cast<CEntityFlame *>( GetEffectEntity() ) )
+	{
+		UTIL_Remove( pFlame );
+		SetEffectEntity( NULL );
+		Extinguish();
+	}
 
 	BaseClass::Event_Killed( subinfo );
 
