@@ -6,6 +6,7 @@
 
 #include "cbase.h"
 #include "tf_weapon_wrench.h"
+#include "tf_weapon_medigun.h"
 #include "decals.h"
 #include "baseobject_shared.h"
 #include "tf_viewmodel.h"
@@ -142,6 +143,24 @@ void CTFWrench::OnFriendlyBuildingHit( CBaseObject *pObject, CTFPlayer *pPlayer,
 }
 #endif
 
+class CTraceFilterWrenchRepair : public CTraceFilterIgnorePlayers
+{
+public:
+	explicit CTraceFilterWrenchRepair( int iTeam ) : CTraceFilterIgnorePlayers( NULL, COLLISION_GROUP_NONE ), m_iTeam( iTeam ) {}
+
+	bool ShouldHitEntity( IHandleEntity *pHandleEntity, int contentsMask ) OVERRIDE
+	{
+		CBaseEntity *pEntity = EntityFromEntityHandle( pHandleEntity );
+		if ( pEntity && pEntity->GetTeamNumber() == m_iTeam && dynamic_cast< CTFMedigunShield * >( pEntity ) )
+			return false;
+
+		return CTraceFilterIgnorePlayers::ShouldHitEntity( pHandleEntity, contentsMask );
+	}
+
+private:
+	int m_iTeam;
+};
+
 void CTFWrench::Smack( void )
 {
 	// see if we can hit an object with a higher range
@@ -169,7 +188,7 @@ void CTFWrench::Smack( void )
 	// See if we hit anything.
 	trace_t trace;	
 
-	CTraceFilterIgnorePlayers traceFilter( NULL, COLLISION_GROUP_NONE );
+	CTraceFilterWrenchRepair traceFilter( pPlayer->GetTeamNumber() );
 	UTIL_TraceLine( vecSwingStart, vecSwingEnd, MASK_SOLID, &traceFilter, &trace );
 	if ( trace.fraction >= 1.0 )
 	{
