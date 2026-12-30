@@ -166,7 +166,7 @@ int	CTFGrenadePipebombProjectile::GetDamageType( void )
 //-----------------------------------------------------------------------------
 bool CTFGrenadePipebombProjectile::ShouldMiniCritOnReflect() const
 {
-	return GetType() == TF_GL_MODE_REGULAR;
+	return GetType() == TF_GL_MODE_REGULAR || GetType() == TF_GL_MODE_CANNONBALL;
 }
 
 //-----------------------------------------------------------------------------
