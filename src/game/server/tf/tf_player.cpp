@@ -22829,6 +22829,20 @@ bool CTFPlayer::TryToPickupDroppedWeapon()
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
+static void RefreshWeaponAttributes( CTFPlayer *pPlayer )
+{
+	// Each weapon can cache a result that includes an attribute from its owner.
+	for ( int i = 0; i < pPlayer->WeaponCount(); ++i )
+	{
+		CTFWeaponBase *pWeapon = dynamic_cast< CTFWeaponBase * >( pPlayer->GetWeapon( i ) );
+		if ( pWeapon )
+			pWeapon->GetAttributeManager()->OnAttributeValuesChanged();
+	}
+}
+
+//-----------------------------------------------------------------------------
+// Purpose:
+//-----------------------------------------------------------------------------
 void CTFPlayer::AddCustomAttribute( const char *pszAttributeName, float flVal, float flDuration /*= -1.f*/ )
 {
 	float flExpireTime = flDuration > 0 ? gpGlobals->curtime + flDuration : flDuration;
@@ -22845,6 +22859,7 @@ void CTFPlayer::AddCustomAttribute( const char *pszAttributeName, float flVal, f
 
 	// just stomp the value
 	m_Shared.ApplyAttributeToPlayer( pszAttributeName, flVal );
+	RefreshWeaponAttributes( this );
 }
 
 //-----------------------------------------------------------------------------
@@ -22857,6 +22872,7 @@ void CTFPlayer::RemoveCustomAttribute( const char *pszAttributeName )
 	{
 		m_Shared.RemoveAttributeFromPlayer( pszAttributeName );
 		m_mapCustomAttributes.RemoveAt( iIndex );
+		RefreshWeaponAttributes( this );
 	}
 }
 
@@ -22867,7 +22883,8 @@ void CTFPlayer::RemoveCustomAttribute( const char *pszAttributeName )
 void CTFPlayer::UpdateCustomAttributes()
 {
 	// check if we should remove custom attributes from player
-	bool bShouldCheckCustomAttributes = m_mapCustomAttributes.Count() > 0;
+	const int nPreviousCount = m_mapCustomAttributes.Count();
+	bool bShouldCheckCustomAttributes = nPreviousCount > 0;
 	while ( bShouldCheckCustomAttributes )
 	{
 		bShouldCheckCustomAttributes = false;
@@ -22885,6 +22902,9 @@ void CTFPlayer::UpdateCustomAttributes()
 			}
 		}
 	}
+
+	if ( m_mapCustomAttributes.Count() != nPreviousCount )
+		RefreshWeaponAttributes( this );
 }
 
 //-----------------------------------------------------------------------------
@@ -22897,6 +22917,9 @@ void CTFPlayer::RemoveAllCustomAttributes()
 		const char *pszAttributeName = m_mapCustomAttributes.Key( i );
 		m_Shared.RemoveAttributeFromPlayer( pszAttributeName );
 	}
+	if ( m_mapCustomAttributes.Count() )
+		RefreshWeaponAttributes( this );
+
 	m_mapCustomAttributes.RemoveAll();
 }
 
