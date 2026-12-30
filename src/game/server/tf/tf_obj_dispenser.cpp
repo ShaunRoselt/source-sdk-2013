@@ -530,15 +530,22 @@ bool CObjectDispenser::DispenseAmmo( CTFPlayer *pPlayer )
 
 	CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( GetBuilder(), flAmmoRate, mult_dispenser_rate );
 
+	// A small reserve (e.g. the Persian Persuader) can round a whole refill down to zero.
+	const auto GetAmmoToAdd = [pPlayer, flAmmoRate]( int iAmmoType )
+	{
+		const float flAmount = pPlayer->GetMaxAmmo( iAmmoType ) * flAmmoRate;
+		return ( flAmount > 0.0f && flAmount < 1.0f ) ? 1 : (int)flAmount;
+	};
+
 	if ( nNoPrimaryAmmoFromDispensersWhileActive == 0 )
 	{
 		// primary
-		iAmmoToAdd = (int)( pPlayer->GetMaxAmmo( TF_AMMO_PRIMARY ) * flAmmoRate );
+		iAmmoToAdd = GetAmmoToAdd( TF_AMMO_PRIMARY );
 		iTotalPickedUp += pPlayer->GiveAmmo( iAmmoToAdd, TF_AMMO_PRIMARY, !m_bPlayAmmoPickupSound, kAmmoSource_DispenserOrCart );
 	}
 
 	// secondary
-	iAmmoToAdd = (int)( pPlayer->GetMaxAmmo( TF_AMMO_SECONDARY ) * flAmmoRate );
+	iAmmoToAdd = GetAmmoToAdd( TF_AMMO_SECONDARY );
 	iTotalPickedUp += pPlayer->GiveAmmo( iAmmoToAdd, TF_AMMO_SECONDARY, !m_bPlayAmmoPickupSound, kAmmoSource_DispenserOrCart );
 
 	// metal
