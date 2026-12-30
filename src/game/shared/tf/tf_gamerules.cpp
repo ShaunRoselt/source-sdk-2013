@@ -12802,7 +12802,17 @@ CBasePlayer *CTFGameRules::GetAssister( CBasePlayer *pVictim, CBasePlayer *pScor
 		}
 
 		// If a player is healing the scorer, give that player credit for the assist
-		CTFPlayer *pHealer = ToTFPlayer( pTFScorer->m_Shared.GetFirstHealer() );
+		// The Payload cart and other Dispensers can start healing the scorer before the Medic.
+		CTFPlayer *pHealer = NULL;
+		for ( int i = 0; i < pTFScorer->m_Shared.GetNumHealers(); ++i )
+		{
+			if ( !pTFScorer->m_Shared.HealerIsDispenser( i ) )
+			{
+				pHealer = ToTFPlayer( pTFScorer->m_Shared.GetHealerByIndex( i ) );
+				break;
+			}
+		}
+
 		// Must be a medic to receive a healing assist, otherwise engineers get credit for assists from dispensers doing healing.
 		// Also don't give an assist for healing if the inflictor was a sentry gun, otherwise medics healing engineers get assists for the engineer's sentry kills.
 		if ( pHealer && ( TF_CLASS_MEDIC == pHealer->GetPlayerClass()->GetClassIndex() ) && ( NULL == dynamic_cast<CObjectSentrygun *>( pInflictor ) ) )
