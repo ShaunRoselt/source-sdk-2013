@@ -5904,7 +5904,8 @@ bool CTFPlayer::SelectSpawnSpotByName( const char *pEntName, CBaseEntity* &pSpot
 {
 	if ( pEntName && pEntName[0] )
 	{
-		pSpot = gEntList.FindEntityByName( pSpot, pEntName );
+		// The named spawn may come before the last regular team spawn.
+		pSpot = gEntList.FindEntityByName( NULL, pEntName );
 
 		while ( pSpot )
 		{
