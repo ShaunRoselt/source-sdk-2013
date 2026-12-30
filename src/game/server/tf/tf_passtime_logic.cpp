@@ -927,9 +927,11 @@ int CTFPasstimeLogic::UpdateTransmitState()
 //-----------------------------------------------------------------------------
 void CTFPasstimeLogic::RespawnBall()
 {
-	Assert( m_hBall );
-	if ( !m_hBall ) // paranoia
+	if ( !m_hBall )
 	{
+		// All spawns may have been disabled when setup ended.
+		if ( IsGamestatePlayable() )
+			SpawnBallAtRandomSpawner();
 		return;
 	}
 
@@ -985,21 +987,36 @@ void CTFPasstimeLogic::SpawnBallAtRandomSpawnerThink()
 }
 
 //-----------------------------------------------------------------------------
-void CTFPasstimeLogic::SpawnBallAtRandomSpawner()
+static CPasstimeBallSpawn *GetRandomEnabledBallSpawn()
 {
 	const auto &allSpawns = IPasstimeBallSpawnAutoList::AutoList();
-	int i = RandomInt( 0, allSpawns.Count() - 1 );
-	CPasstimeBallSpawn *pSpawner = static_cast< CPasstimeBallSpawn *>( allSpawns[i] );	
-	SpawnBallAtSpawner( pSpawner );
+	CUtlVector< CPasstimeBallSpawn * > enabledSpawns;
+	FOR_EACH_VEC( allSpawns, i )
+	{
+		CPasstimeBallSpawn *pSpawner = static_cast< CPasstimeBallSpawn * >( allSpawns[i] );
+		if ( pSpawner->IsEnabled() )
+			enabledSpawns.AddToTail( pSpawner );
+	}
+
+	return enabledSpawns.Count() ? enabledSpawns[RandomInt( 0, enabledSpawns.Count() - 1 )] : nullptr;
+}
+
+//-----------------------------------------------------------------------------
+void CTFPasstimeLogic::SpawnBallAtRandomSpawner()
+{
+	if ( CPasstimeBallSpawn *pSpawner = GetRandomEnabledBallSpawn() )
+	{
+		SpawnBallAtSpawner( pSpawner );
+	}
 }
 
 //-----------------------------------------------------------------------------
 void CTFPasstimeLogic::MoveBallToSpawner()
 {
-	const auto &allSpawns = IPasstimeBallSpawnAutoList::AutoList();
-	int i = RandomInt( 0, allSpawns.Count() - 1 );
-	CPasstimeBallSpawn *pSpawner = static_cast< CPasstimeBallSpawn *>( allSpawns[i] );	
-	m_hBall->MoveTo( pSpawner->GetAbsOrigin(), Vector( 0, 0, 0 ) );
+	if ( CPasstimeBallSpawn *pSpawner = GetRandomEnabledBallSpawn() )
+	{
+		m_hBall->MoveTo( pSpawner->GetAbsOrigin(), Vector( 0, 0, 0 ) );
+	}
 }
 
 //-----------------------------------------------------------------------------
