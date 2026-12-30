@@ -1330,6 +1330,10 @@ void CHL2MP_Player::Event_Killed( const CTakeDamageInfo &info )
 		{
 			iScoreToAdd = -1;
 		}
+		else if ( pAttacker->IsPlayer() )
+		{
+			iScoreToAdd = HL2MPRules()->IPointsForKill( ToBasePlayer( pAttacker ), this );
+		}
 
 		GetGlobalTeam( pAttacker->GetTeamNumber() )->AddScore( iScoreToAdd );
 	}
