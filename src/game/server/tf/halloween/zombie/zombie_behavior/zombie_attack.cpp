@@ -231,7 +231,7 @@ ActionResult< CZombie >	CZombieAttack::Update( CZombie *me, float interval )
 				return SuspendFor( new CZombieSpecialAttack, "Do Special Attack!" );
 			}
 
-			if ( m_attackTimer.IsElapsed() )
+			if ( isLineOfSightClear && m_attackTimer.IsElapsed() )
 			{
 				m_attackTimer.Start( RandomFloat( 0.8f, 1.2f ) );
 
