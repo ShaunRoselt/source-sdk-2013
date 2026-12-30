@@ -249,6 +249,13 @@ int CZombie::OnTakeDamage_Alive( const CTakeDamageInfo &info )
 
 	if (info.GetAttacker() && info.GetAttacker()->IsPlayer())
 	{
+		// The Widowmaker adds the metal after subtracting the cost of the shot.
+		CTFWeaponBase *pWeapon = dynamic_cast< CTFWeaponBase * >( info.GetWeapon() );
+		if ( pWeapon && pWeapon->GetWeaponID() == TF_WEAPON_SHOTGUN_PRIMARY && info.GetDamage() > 0.0f )
+		{
+			pWeapon->ApplyOnHitAttributes( this, ToTFPlayer( info.GetAttacker() ), info );
+		}
+
 		int idx = m_vecRecentDamagers.FindPredicate([&info]( const RecentDamager_t& recent)
 		{
 			return recent.m_hEnt == info.GetAttacker();
