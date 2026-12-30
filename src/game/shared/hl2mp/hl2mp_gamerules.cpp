@@ -23,6 +23,7 @@
 	#include "items.h"
 	#include "entitylist.h"
 	#include "mapentities.h"
+	#include "rope.h"
 	#include "in_buttons.h"
 	#include <ctype.h>
 	#include "voice_gamemgr.h"
@@ -1070,6 +1071,8 @@ void CHL2MPRules::OnNavMeshLoad( void )
 
 void CHL2MPRules::CleanUpMap()
 {
+	CParentedRopeRestorer ropes;
+
 	// Recreate all the map entities from the map data (preserving their indices),
 	// then remove everything else except the players.
 
@@ -1108,6 +1111,10 @@ void CHL2MPRules::CleanUpMap()
 	public:
 		virtual bool ShouldCreateEntity( const char *pClassname )
 		{
+			m_bRecreateRope = m_pRopes->ShouldRecreate( pClassname, m_iIterator );
+			if ( m_bRecreateRope )
+				return true;
+
 			// Don't recreate the preserved entities.
 			if ( !FindInList( s_PreserveEnts, pClassname ) )
 			{
@@ -1139,6 +1146,9 @@ void CHL2MPRules::CleanUpMap()
 				CMapEntityRef &ref = g_MapEntityRefs[m_iIterator];
 				m_iIterator = g_MapEntityRefs.Next( m_iIterator );	// Seek to the next entity.
 
+				if ( m_bRecreateRope )
+					return m_pRopes->Recreate( pClassname, ref );
+
 				if ( ref.m_iEdict == -1 || engine->PEntityOfEntIndex( ref.m_iEdict ) )
 				{
 					// Doh! The entity was delete and its slot was reused.
@@ -1155,14 +1165,18 @@ void CHL2MPRules::CleanUpMap()
 		}
 
 	public:
+		CParentedRopeRestorer *m_pRopes;
+		bool m_bRecreateRope;
 		int m_iIterator; // Iterator into g_MapEntityRefs.
 	};
 	CHL2MPMapEntityFilter filter;
+	filter.m_pRopes = &ropes;
 	filter.m_iIterator = g_MapEntityRefs.Head();
 
 	// DO NOT CALL SPAWN ON info_node ENTITIES!
 
 	MapEntity_ParseAllEntities( engine->GetMapEntitiesString(), &filter, true );
+	ropes.ReconnectLinks();
 }
 
 void CHL2MPRules::CheckChatForReadySignal( CHL2MP_Player *pPlayer, const char *chatmsg )

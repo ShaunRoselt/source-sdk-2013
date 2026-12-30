@@ -174,4 +174,25 @@ private:
 };
 
 
+// Tracks map ropes that may be deleted with their parent during a round reset.
+class CParentedRopeRestorer
+{
+public:
+	CParentedRopeRestorer();
+	bool ShouldRecreate( const char *pClassname, int iMapEntity );
+	CBaseEntity *Recreate( const char *pClassname, class CMapEntityRef &ref );
+	void ReconnectLinks();
+
+private:
+	struct ParentedRope_t
+	{
+		int iMapEntity;
+		CHandle<CRopeKeyframe> hRope;
+	};
+
+	int m_iNext;
+	CUtlVector<ParentedRope_t> m_Parented;
+	CUtlVector<CHandle<CRopeKeyframe> > m_Links;
+};
+
 #endif // ROPE_H

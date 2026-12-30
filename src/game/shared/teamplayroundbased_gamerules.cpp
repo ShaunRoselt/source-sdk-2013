@@ -20,6 +20,7 @@
 	#include "viewport_panel_names.h"
 	#include "team.h"
 	#include "mapentities.h"
+	#include "rope.h"
 	#include "gameinterface.h"
 	#include "eventqueue.h"
 	#include "team_control_point_master.h"
@@ -2890,6 +2891,8 @@ void CTeamplayRoundBasedRules::RoundRespawn( void )
 //-----------------------------------------------------------------------------
 void CTeamplayRoundBasedRules::CleanUpMap()
 {
+	CParentedRopeRestorer ropes;
+
 	if( mp_showcleanedupents.GetInt() )
 	{
 		Msg( "CleanUpMap\n===============\n" );
@@ -2948,6 +2951,10 @@ void CTeamplayRoundBasedRules::CleanUpMap()
 
 		virtual bool ShouldCreateEntity( const char *pClassname )
 		{
+			m_bRecreateRope = m_pRopes->ShouldRecreate( pClassname, m_iIterator );
+			if ( m_bRecreateRope )
+				return true;
+
 			// Don't recreate the preserved entities.
 			if ( m_pRules->ShouldCreateEntity( pClassname ) )
 				return true;
@@ -2977,6 +2984,9 @@ void CTeamplayRoundBasedRules::CleanUpMap()
 				CMapEntityRef &ref = g_MapEntityRefs[m_iIterator];
 				m_iIterator = g_MapEntityRefs.Next( m_iIterator );	// Seek to the next entity.
 
+				if ( m_bRecreateRope )
+					return m_pRopes->Recreate( pClassname, ref );
+
 				if ( ref.m_iEdict == -1 || engine->PEntityOfEntIndex( ref.m_iEdict ) )
 				{
 					// Doh! The entity was delete and its slot was reused.
@@ -2993,15 +3003,19 @@ void CTeamplayRoundBasedRules::CleanUpMap()
 		}
 
 	public:
+		CParentedRopeRestorer *m_pRopes;
+		bool m_bRecreateRope;
 		int m_iIterator; // Iterator into g_MapEntityRefs.
 		CTeamplayRoundBasedRules *m_pRules;
 	};
 	CTeamplayMapEntityFilter filter;
+	filter.m_pRopes = &ropes;
 	filter.m_iIterator = g_MapEntityRefs.Head();
 
 	// DO NOT CALL SPAWN ON info_node ENTITIES!
 
 	MapEntity_ParseAllEntities( engine->GetMapEntitiesString(), &filter, true );
+	ropes.ReconnectLinks();
 }
 
 //-----------------------------------------------------------------------------

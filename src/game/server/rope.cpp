@@ -8,6 +8,7 @@
 #include "cbase.h"
 #include "rope.h"
 #include "entitylist.h"
+#include "gameinterface.h"
 #include "rope_shared.h"
 #include "sendproxy.h"
 #include "rope_helpers.h"
@@ -329,6 +330,86 @@ void CRopeKeyframe::Init()
 
 	m_bStartPointValid = (m_hStartPoint.Get() != NULL);
 	m_bEndPointValid = (m_hEndPoint.Get() != NULL);
+}
+
+
+CParentedRopeRestorer::CParentedRopeRestorer() : m_iNext( 0 )
+{
+	// Only consider map ropes still present when cleanup starts. The map
+	// may have removed some itself, or their edicts may have been reused.
+	FOR_EACH_LL( g_MapEntityRefs, i )
+	{
+		const CMapEntityRef &ref = g_MapEntityRefs[i];
+		if ( ref.m_iEdict < 0 || ref.m_iSerialNumber < 0 )
+			continue;
+
+		edict_t *pEdict = engine->PEntityOfEntIndex( ref.m_iEdict );
+		if ( !pEdict || pEdict->IsFree() || pEdict->m_NetworkSerialNumber != ref.m_iSerialNumber )
+			continue;
+
+		CBaseEntity *pEntity = GetContainingEntity( pEdict );
+		if ( !pEntity || ( !FClassnameIs( pEntity, "move_rope" ) && !FClassnameIs( pEntity, "keyframe_rope" ) ) )
+			continue;
+
+		CRopeKeyframe *pRope = dynamic_cast<CRopeKeyframe *>( pEntity );
+		if ( !pRope )
+			continue;
+
+		if ( pRope->GetMoveParent() )
+		{
+			ParentedRope_t &rope = m_Parented[m_Parented.AddToTail()];
+			rope.iMapEntity = static_cast<int>( i );
+			rope.hRope = pRope;
+		}
+
+		if ( pRope->GetEndPoint() && pRope->GetEndPoint()->GetMoveParent() )
+			m_Links.AddToTail( pRope );
+	}
+}
+
+
+bool CParentedRopeRestorer::ShouldRecreate( const char *pClassname, int iMapEntity )
+{
+	// The map filter walks the references in the same order as the list above.
+	if ( m_iNext >= m_Parented.Count() || m_Parented[m_iNext].iMapEntity != iMapEntity )
+		return false;
+
+	const ParentedRope_t &rope = m_Parented[m_iNext++];
+	return !rope.hRope.Get() && ( FStrEq( pClassname, "move_rope" ) || FStrEq( pClassname, "keyframe_rope" ) );
+}
+
+
+CBaseEntity *CParentedRopeRestorer::Recreate( const char *pClassname, CMapEntityRef &ref )
+{
+	const int iEdict = engine->PEntityOfEntIndex( ref.m_iEdict ) ? -1 : ref.m_iEdict;
+	CBaseEntity *pRope = CreateEntityByName( pClassname, iEdict );
+	if ( pRope && pRope->edict() )
+	{
+		ref.m_iEdict = pRope->entindex();
+		ref.m_iSerialNumber = pRope->edict()->m_NetworkSerialNumber;
+	}
+	return pRope;
+}
+
+
+void CParentedRopeRestorer::ReconnectLinks()
+{
+	// Surviving starts don't get Activate() again. Resolve their NextKey
+	// after all of the missing endpoints have been recreated.
+	FOR_EACH_VEC( m_Links, i )
+	{
+		CRopeKeyframe *pRope = m_Links[i].Get();
+		if ( !pRope || pRope->GetEndPoint() || pRope->m_iNextLinkName == NULL_STRING )
+			continue;
+
+		CBaseEntity *pEnd = gEntList.FindEntityByName( NULL, pRope->m_iNextLinkName );
+		if ( pEnd && pEnd->edict() )
+		{
+			pRope->SetEndPoint( pEnd );
+			pRope->RecalculateLength();
+			pRope->NotifyPositionChanged( pEnd );
+		}
+	}
 }
 
 
