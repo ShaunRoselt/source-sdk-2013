@@ -61,6 +61,9 @@ struct stun_struct_t
 	float flStartFadeTime;
 	float flStunAmount;
 	int	iStunFlags;
+#ifdef GAME_DLL
+	ETFCond eSourceCondition;
+#endif
 };
 
 //=============================================================================
@@ -561,6 +564,7 @@ public:
 	// Stuns
 	stun_struct_t *GetActiveStunInfo( void ) const;
 	void	StunPlayer( float flTime, float flReductionAmount, int iStunFlags = TF_STUN_MOVEMENT, CTFPlayer* pAttacker = NULL );
+	void	StunPlayerWithSource( float flTime, float flReductionAmount, int iStunFlags, CTFPlayer* pAttacker, ETFCond eSourceCondition );
 	float	GetAmountStunned( int iStunFlags );
 	bool	IsLoserStateStunned( void ) const;
 	bool	IsControlStunned( void );

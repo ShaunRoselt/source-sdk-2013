@@ -384,7 +384,7 @@ void JarExplode( int iEntIndex, CTFPlayer *pAttacker, CBaseEntity *pOriginalWeap
 					CALL_ATTRIB_HOOK_FLOAT_ON_OTHER( pAttacker, flStun, applies_snare_effect );
 					if ( flStun != 1.0f )
 					{
-						pPlayer->m_Shared.StunPlayer( flDuration, flStun, TF_STUN_MOVEMENT, pAttacker );
+						pPlayer->m_Shared.StunPlayerWithSource( flDuration, flStun, TF_STUN_MOVEMENT, pAttacker, cond );
 					}
 
 					// Stats tracking?

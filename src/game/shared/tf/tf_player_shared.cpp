@@ -1891,6 +1891,30 @@ void CTFPlayerShared::OnConditionAdded( ETFCond eCond )
 //-----------------------------------------------------------------------------
 void CTFPlayerShared::OnConditionRemoved( ETFCond eCond )
 {
+#ifdef GAME_DLL
+	if ( eCond == TF_COND_URINE || eCond == TF_COND_MAD_MILK )
+	{
+		// Remove only the slows applied by this coating. Other stuns can be active or queued.
+		FOR_EACH_VEC_BACK( m_PlayerStuns, i )
+		{
+			if ( m_PlayerStuns[i].eSourceCondition != eCond )
+				continue;
+
+			if ( i == m_iStunIndex )
+			{
+				// Let the normal expiry code select the next stun.
+				m_PlayerStuns[i].flExpireTime = gpGlobals->curtime;
+			}
+			else
+			{
+				m_PlayerStuns.Remove( i );
+				if ( i < m_iStunIndex )
+					--m_iStunIndex;
+			}
+		}
+	}
+#endif
+
 	switch( eCond )
 	{
 	case TF_COND_ZOOMED:
@@ -9767,6 +9791,11 @@ bool CTFPlayerShared::AddToSpyCloakMeter( float val, bool bForce )
 //-----------------------------------------------------------------------------
 void CTFPlayerShared::StunPlayer( float flTime, float flReductionAmount, int iStunFlags, CTFPlayer* pAttacker )
 {
+	StunPlayerWithSource( flTime, flReductionAmount, iStunFlags, pAttacker, TF_COND_INVALID );
+}
+
+void CTFPlayerShared::StunPlayerWithSource( float flTime, float flReductionAmount, int iStunFlags, CTFPlayer* pAttacker, ETFCond eSourceCondition )
+{
 #ifdef GAME_DLL
 	// Insanity prevention
 	if ( ( m_PlayerStuns.Count() + 1 ) >= 250 )
@@ -9835,7 +9864,10 @@ void CTFPlayerShared::StunPlayer( float flTime, float flReductionAmount, int iSt
 		gpGlobals->curtime + flTime,	// flExpireTime
 		gpGlobals->curtime + flTime,	// flStartFadeTime
 		flRemapAmount,					// flStunAmount
-		iStunFlags						// iStunFlags
+		iStunFlags,						// iStunFlags
+#ifdef GAME_DLL
+		eSourceCondition
+#endif
 	};
 
 	// Should this become the active stun?
