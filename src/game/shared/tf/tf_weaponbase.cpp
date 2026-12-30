@@ -2669,6 +2669,15 @@ void CTFWeaponBase::ReloadSinglyPostFrame( void )
 	// if the clip is empty and we have ammo remaining,
 	if ( IsEnergyWeapon() )
 	{
+		// The Bison and Pomson have no secondary attack. Allow holding M2 to
+		// prevent an automatic reload as long as there's another shot left.
+		if ( GetWeaponID() == TF_WEAPON_RAYGUN || GetWeaponID() == TF_WEAPON_DRG_POMSON )
+		{
+			CTFPlayer *pOwner = GetTFPlayerOwner();
+			if ( pOwner && ( pOwner->m_nButtons & IN_ATTACK2 ) && m_iReloadMode == TF_RELOAD_START && Energy_HasEnergy() )
+				return;
+		}
+
 		Reload();
 	}
 	else if ( ( !AutoFiresFullClip() && Clip1() == 0 && GetOwner()->GetAmmoCount( m_iPrimaryAmmoType ) > 0 ) ||
