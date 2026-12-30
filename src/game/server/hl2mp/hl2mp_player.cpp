@@ -7,6 +7,7 @@
 #include "cbase.h"
 #include "weapon_hl2mpbasehlmpcombatweapon.h"
 #include "hl2mp_player.h"
+#include "EntityFlame.h"
 #include "globalstate.h"
 #include "game.h"
 #include "gamerules.h"
@@ -955,6 +956,17 @@ bool CHL2MP_Player::BumpWeapon( CBaseCombatWeapon *pWeapon )
 	return true;
 }
 
+// The player entity can follow another player as an observer.
+static void RemovePlayerFlame( CHL2MP_Player *pPlayer )
+{
+	if ( CEntityFlame *pFlame = dynamic_cast<CEntityFlame *>( pPlayer->GetEffectEntity() ) )
+	{
+		UTIL_Remove( pFlame );
+		pPlayer->SetEffectEntity( NULL );
+		pPlayer->Extinguish();
+	}
+}
+
 void CHL2MP_Player::ChangeTeam( int iTeam )
 {
 /*	if ( GetNextTeamChangeTime() >= gpGlobals->curtime )
@@ -997,6 +1009,8 @@ void CHL2MP_Player::ChangeTeam( int iTeam )
 
 	if ( iTeam == TEAM_SPECTATOR )
 	{
+		// In free-for-all a player can spectate without dying first.
+		RemovePlayerFlame( this );
 		RemoveAllItems( true );
 
 		State_Transition( STATE_OBSERVER_MODE );
@@ -1309,6 +1323,7 @@ void CHL2MP_Player::Event_Killed( const CTakeDamageInfo &info )
 	CreateRagdollEntity();
 
 	DetonateTripmines();
+	RemovePlayerFlame( this );
 
 	BaseClass::Event_Killed( subinfo );
 
