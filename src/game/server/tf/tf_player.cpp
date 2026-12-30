@@ -9481,7 +9481,7 @@ int CTFPlayer::OnTakeDamage( const CTakeDamageInfo &inputInfo )
 
 	if ( bDebug )
 	{
-		Warning( "    DEALT: Player took %.2f damage.\n", info.GetDamage() );
+		Warning( "    DEALT: Player lost %d health (damage info: %.2f).\n", m_iHealthBefore - GetHealth(), info.GetDamage() );
 		Warning( "    HEALTH LEFT: %d\n", GetHealth() );
 	}
 
