@@ -973,7 +973,7 @@ void CTFTankBoss::FirePopFileEvent( EventInfo *eventInfo )
 		}
 		else
 		{
-			g_EventQueue.AddEvent( targetEntity, eventInfo->m_action, 0.0f, NULL, NULL );
+			g_EventQueue.AddEvent( targetEntity, eventInfo->m_action, eventInfo->m_param, eventInfo->m_delay, NULL, NULL );
 		}
 	}
 }

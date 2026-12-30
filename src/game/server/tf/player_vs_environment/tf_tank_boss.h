@@ -114,8 +114,7 @@ inline void CTFTankBoss::DefineOnKilledOutput( EventInfo *eventInfo )
 {
 	if ( eventInfo )
 	{
-		m_onKilledEventInfo.m_action = eventInfo->m_action;
-		m_onKilledEventInfo.m_target = eventInfo->m_target;
+		m_onKilledEventInfo = *eventInfo;
 	}
 }
 
@@ -123,8 +122,7 @@ inline void CTFTankBoss::DefineOnBombDroppedOutput( EventInfo *eventInfo )
 {
 	if ( eventInfo )
 	{
-		m_onBombDroppedEventInfo.m_action = eventInfo->m_action;
-		m_onBombDroppedEventInfo.m_target = eventInfo->m_target;
+		m_onBombDroppedEventInfo = *eventInfo;
 	}
 }
 
