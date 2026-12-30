@@ -6204,6 +6204,7 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 			CBaseEntity *pInflictor = info.GetInflictor();
 			CTFGrenadePipebombProjectile *pBaseGrenade = dynamic_cast< CTFGrenadePipebombProjectile* >( pInflictor );
 			CTFBaseRocket *pBaseRocket = dynamic_cast< CTFBaseRocket* >( pInflictor );
+			const bool bCannonBlast = pTFAttacker && pWeapon && pWeapon->GetWeaponID() == TF_WEAPON_CANNON && ( info.GetDamageType() & DMG_BLAST );
 
 			if ( pVictim && ( pVictim->m_Shared.InCond( TF_COND_URINE ) ||
 			                  pVictim->m_Shared.InCond( TF_COND_MARKEDFORDEATH ) ||
@@ -6281,22 +6282,11 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 					flDamage += Max( 400.f, flDamage );
 				}
 			}
-			else if( pTFAttacker && pWeapon && pWeapon->GetWeaponID() == TF_WEAPON_CANNON && ( info.GetDamageType() & DMG_BLAST ) )
-			{
-				CTFGrenadeLauncher* pGrenadeLauncher = static_cast<CTFGrenadeLauncher*>( pWeapon );
-				if( pGrenadeLauncher->IsDoubleDonk( pVictim ) )
-				{
-					info.SetCritType( CTakeDamageInfo::CRIT_MINI );
-					eBonusEffect = kBonusEffect_DoubleDonk;
-					flDamage = Max( flDamage, info.GetMaxDamage() ); // Double donk victims score max damage
-					EconEntity_OnOwnerKillEaterEvent( pGrenadeLauncher, pTFAttacker, pVictim, kKillEaterEvent_DoubleDonks );
-				}
-			}
 			else if ( pTFAttacker && pWeapon && pWeapon->GetWeaponID() == TF_WEAPON_FLAME_BALL && info.GetDamageCustom() == TF_DMG_CUSTOM_DRAGONS_FURY_BONUS_BURNING )
 			{
 				eBonusEffect = kBonusEffect_DragonsFury;
 			}
-			else if ( pTFAttacker && pTFAttacker->IsPlayerClass( TF_CLASS_SCOUT ) && !( pTFAttacker->GetFlags() & FL_ONGROUND ) )
+			else if ( !bCannonBlast && pTFAttacker && pTFAttacker->IsPlayerClass( TF_CLASS_SCOUT ) && !( pTFAttacker->GetFlags() & FL_ONGROUND ) )
 			{
 				// Make sure the weapon that did this damage is the same as the one that grants mini-crits
 				if ( info.GetWeapon() == pTFAttacker->GetActiveTFWeapon() )
@@ -6326,7 +6316,7 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 					}
 				}
 			}
-			else
+			else if ( !bCannonBlast )
 			{
 				// Allow Attributes to shortcut out if found, no need to check all of them
 				for ( int i = 0; i < 1; ++i )
@@ -6412,6 +6402,19 @@ bool CTFGameRules::ApplyOnDamageModifyRules( CTakeDamageInfo &info, CBaseEntity 
 						info.SetCritType( CTakeDamageInfo::CRIT_MINI );
 						eBonusEffect = kBonusEffect_MiniCrit;
 					}
+				}
+			}
+
+			// A mini-crit from another source still qualifies for the Double Donk bonus.
+			if ( bCannonBlast )
+			{
+				CTFGrenadeLauncher* pGrenadeLauncher = static_cast<CTFGrenadeLauncher*>( pWeapon );
+				if( pGrenadeLauncher->IsDoubleDonk( pVictim ) )
+				{
+					info.SetCritType( CTakeDamageInfo::CRIT_MINI );
+					eBonusEffect = kBonusEffect_DoubleDonk;
+					flDamage = Max( flDamage, info.GetMaxDamage() ); // Double donk victims score max damage
+					EconEntity_OnOwnerKillEaterEvent( pGrenadeLauncher, pTFAttacker, pVictim, kKillEaterEvent_DoubleDonks );
 				}
 			}
 		}
