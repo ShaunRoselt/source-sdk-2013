@@ -56,7 +56,7 @@ void CTrainingAnnotation::Hide()
 	if ( pEvent )
 	{
 		pEvent->SetInt( "id", (long)this );
-		gameeventmanager->FireEventClientSide( pEvent );
+		gameeventmanager->FireEvent( pEvent );
 	}
 }
 
