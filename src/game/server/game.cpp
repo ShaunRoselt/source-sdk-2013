@@ -8,6 +8,9 @@
 #include "cbase.h"
 #include "game.h"
 #include "physics.h"
+#ifdef HL2MP
+#include "movevars_shared.h"
+#endif
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -34,7 +37,20 @@ ConVar	teamplay( "mp_teamplay","0", FCVAR_NOTIFY );
 ConVar	falldamage( "mp_falldamage","0", FCVAR_NOTIFY );
 ConVar	weaponstay( "mp_weaponstay","0", FCVAR_NOTIFY );
 ConVar	forcerespawn( "mp_forcerespawn","1", FCVAR_NOTIFY );
+#ifdef HL2MP
+// Create Server uses mp_footsteps, but movement and prediction read sv_footsteps.
+void HL2MPFootstepsChanged( IConVar *pVar, const char *pOldValue, float flOldValue )
+{
+	ConVar &other = ( pVar == &footsteps ) ? sv_footsteps : footsteps;
+	const bool bEnabled = static_cast< ConVar * >( pVar )->GetFloat() != 0.0f;
+	if ( ( other.GetFloat() != 0.0f ) != bEnabled )
+		other.SetValue( bEnabled ? 1 : 0 );
+}
+
+ConVar	footsteps( "mp_footsteps", "1", FCVAR_NONE, "Alias for sv_footsteps", HL2MPFootstepsChanged );
+#else
 ConVar	footsteps( "mp_footsteps","1", FCVAR_NOTIFY );
+#endif
 #ifdef CSTRIKE
 ConVar	flashlight( "mp_flashlight","1", FCVAR_NOTIFY );
 #else
