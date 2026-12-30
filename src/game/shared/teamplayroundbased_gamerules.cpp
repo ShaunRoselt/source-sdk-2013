@@ -2190,6 +2190,14 @@ void CTeamplayRoundBasedRules::State_Think_STALEMATE( void )
 		return;
 	}
 
+	// Arena plays the round in GR_STATE_STALEMATE instead of GR_STATE_RND_RUNNING.
+	if ( IsInArenaMode() && m_flRestartRoundTime > 0 && m_flRestartRoundTime <= gpGlobals->curtime )
+	{
+		CheckReadyRestart();
+		if ( State_Get() != GR_STATE_STALEMATE )
+			return;
+	}
+
 	int iDeadTeam = TEAM_UNASSIGNED;
 	int iAliveTeam = TEAM_UNASSIGNED;
 
