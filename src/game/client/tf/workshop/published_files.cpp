@@ -721,10 +721,17 @@ protected:
 			SetChildButtonSelected( this, kOtherTags[i].pCheckboxElementName, bHasTag, true );
 		}
 
-		// map tags
+		// Match whole map tags so "Payload" and "Payload Race" stay independent.
+		CUtlVector< CUtlString > vecTags;
+		V_SplitString( m_FileDetails.publishedFileDetails.m_rgchTags, ",", vecTags );
+		FOR_EACH_VEC( vecTags, i )
+		{
+			vecTags[i].Trim();
+		}
+
 		for ( uint32 i = 0; i < kNumMapTags; ++i )
 		{
-			bool bHasTag = Q_strstr( m_FileDetails.publishedFileDetails.m_rgchTags, kMapTags[i].pTag ) != 0;
+			bool bHasTag = vecTags.HasElement( kMapTags[i].pTag );
 			SetChildButtonSelected( this, kMapTags[i].pCheckboxElementName, bHasTag, true );
 		}
 
